@@ -1,13 +1,12 @@
-import pathlib, sys
+import pathlib, re, sys
 p = pathlib.Path('net/ipv4/Kconfig')
 s = p.read_text()
-if 'config DEFAULT_TCP_CONG_BBR3' in s:
-    print('BBR3 choice already present'); sys.exit(0)
-if 'config DEFAULT_TCP_CONG_CUBIC' not in s:
-    sys.exit('CUBIC choice anchor missing')
-s = s.replace('config DEFAULT_TCP_CONG_CUBIC',
-    'config DEFAULT_TCP_CONG_BBR3\n\tbool "BBR3" if TCP_CONG_BBR3=y\n\nconfig DEFAULT_TCP_CONG_CUBIC', 1)
-s = s.replace('default "cubic" if DEFAULT_TCP_CONG_CUBIC',
-    'default "bbr3" if DEFAULT_TCP_CONG_BBR3\n\tdefault "cubic" if DEFAULT_TCP_CONG_CUBIC', 1)
+if 'default "bbr3" if TCP_CONG_BBR3' in s:
+    print('bbr3 default already present'); sys.exit(0)
+m = re.search(r'config DEFAULT_TCP_CONG\s*\n[ \t]*string[ \t]*\n', s)
+if not m:
+    i = s.find('DEFAULT_TCP_CONG')
+    sys.exit('string block not found; context:\n' + s[max(0,i-80):i+400])
+s = s[:m.end()] + '\tdefault "bbr3" if TCP_CONG_BBR3\n' + s[m.end():]
 p.write_text(s)
-print('added BBR3 default choice')
+print('added bbr3 string default')
