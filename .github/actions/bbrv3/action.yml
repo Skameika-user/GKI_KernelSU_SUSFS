@@ -106,3 +106,11 @@ runs:
       run: |
         set -euo pipefail
         python3 "${{ github.workspace }}/.github/scripts/bbrv3_61_lts_fixup.py"
+
+    - name: BBRv3 default cong choice
+      shell: bash
+      working-directory: ${{ github.workspace }}/kernel/common
+      if: inputs.version == 'android14-6.1'
+      run: |
+        set -euo pipefail
+        python3 "${{ github.workspace }}/.github/scripts/bbrv3_default_cong.py"
