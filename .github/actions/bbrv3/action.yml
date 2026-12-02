@@ -56,7 +56,7 @@ runs:
         elif [[ ${{ inputs.version }} == "android15-6.6" ]]; then
           patch -p1 < "$(pick "$KP" 0001-net-tcp-backport-BBRv3-to-android15-6.6)"
         elif [[ ${{ inputs.version }} == "android14-6.1" ]]; then
-          patch -p1 < "$(pick "$KP" 0001-net-tcp-backport-BBRv3-to-android14-6.1)"
+          patch -p1 < "$(pick "$KP" 0001-net-tcp-backport-BBRv3-to-android14-6.1)" || echo "::warning::BBRv3 6.1 had rejects (lts drift); running fixup"
         elif [[ ${{ inputs.version }} == "android14-5.15" ]]; then
           #patch -p1 < "${{ github.workspace }}/kernel_patches/common/bbrv3/0001-net-tcp-backport-BBRv3-to-android13-5.15.patch"
           patch -p1 < "$(pick "$APATCHES" 0001-net-tcp-backport-BBRv3-to-android14-5.15)"
@@ -95,3 +95,14 @@ runs:
         python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
           "${{ github.action_path }}/bbrv3.fragment" \
           --dest wild_defconfig.fragment --label bbrv3
+
+    - name: BBRv3 6.1 LTS sysctl fixup
+      shell: bash
+      working-directory: ${{ github.workspace }}/kernel/common
+      if: inputs.version == 'android14-6.1'
+      env:
+        KP: ${{ github.workspace }}/kernel_patches/common/bbrv3
+        PATCH_LEVEL: ${{ inputs.os_patch_level }}
+      run: |
+        set -euo pipefail
+        python3 "${{ github.workspace }}/.github/scripts/bbrv3_61_lts_fixup.py"
