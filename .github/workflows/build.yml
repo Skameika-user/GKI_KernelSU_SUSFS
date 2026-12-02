@@ -397,6 +397,24 @@ jobs:
           version: ${{ inputs.version }}
           kernel_version: ${{ inputs.kernel_version }}
 
+      - name: Apply BBRv3
+        if: contains(inputs.feature_set, 'BBRv3')
+        uses: ./.github/actions/bbrv3
+        with:
+          version: ${{ inputs.version }}
+          kernel_version: ${{ inputs.kernel_version }}
+          sublevel: ${{ inputs.sublevel }}
+          os_patch_level: ${{ inputs.os_patch_level }}
+
+      - name: Enable ZRAM Writeback
+        if: contains(inputs.feature_set, 'ZramWB')
+        shell: bash
+        run: |
+          set -euo pipefail
+          FRAG="$(find "${{ github.workspace }}" -name wild_defconfig.fragment -print -quit)"
+          if [ -z "$FRAG" ]; then echo "wild_defconfig.fragment not found" >&2; exit 1; fi
+          python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" "${{ github.workspace }}/.github/fragments/zram-writeback.fragment" --dest "$FRAG" --label zram-writeback
+
       - name: Integrate NoMount
         if: contains(inputs.feature_set, 'NoMount') || inputs.feature_set == 'All'
         uses: ./.github/actions/nomount

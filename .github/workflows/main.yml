@@ -114,6 +114,14 @@ on:
         description: "Performance"
         type: boolean
         default: false
+      use_bbrv3:
+        description: "BBRv3 TCP congestion control"
+        type: boolean
+        default: true
+      use_zram_writeback:
+        description: "ZRAM writeback"
+        type: boolean
+        default: true
       use_misc:
         description: 'Misc baseline: OVERLAY_FS, TMPFS_XATTR/POSIX_ACL, KALLSYMS_ALL'
         type: boolean
@@ -570,6 +578,8 @@ jobs:
           [ "$F_UNICODE" = "true" ] && FEATURES="${FEATURES}Unicode+"
           [ "$F_PERF" = "true" ] && FEATURES="${FEATURES}Perf+"
           [ "$F_MISC" = "true" ] && FEATURES="${FEATURES}Misc+"
+            [ "${{ inputs.use_bbrv3 }}" = "true" ] && FEATURES+="BBRv3+"
+            [ "${{ inputs.use_zram_writeback }}" = "true" ] && FEATURES+="ZramWB+"
           echo "feature_set=${FEATURES%+}" >> "$GITHUB_OUTPUT"
 
       - name: Clone shared source repos once
