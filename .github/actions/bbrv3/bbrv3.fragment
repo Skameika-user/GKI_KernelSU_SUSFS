@@ -1,3 +1,4 @@
 # BBRv3 congestion control; the Kconfig entry comes from the patch, so this
 # entry only exists in a tree where the patch landed.
 CONFIG_TCP_CONG_BBR3=y
+CONFIG_DEFAULT_TCP_CONG="bbr3"
