@@ -283,6 +283,27 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth=1 https://github.com/Bouteillepleine/kernel_patches.git "$BOUTEILLE_KERNEL_PATCHES_FOLDER"
+          python3 - <<'PY'
+          import os,sys
+          kp=os.environ['BOUTEILLE_KERNEL_PATCHES_FOLDER']; ck=os.environ['COMMON_KERNEL_FOLDER']
+          p=kp+'/common/_ghost/ghost_statx_6_1.patch'; s=open(p).read()
+          if 'asm/unistd.h' in s: sys.exit(0)
+          s=s.replace('@@ -20,6 +20,7 @@','@@ -16,6 +16,7 @@')
+          a=' #include <linux/compat.h>\n \n #include "internal.h"\n'
+          b=' #include <linux/compat.h>\n \n #include <asm/unistd.h>\n'
+          assert s.count(a)==1; s=s.replace(a,b,1)
+          assert s.count(' #include <linux/namei.h>\n')==1
+          s=s.replace(' #include <linux/namei.h>\n','',1)
+          s=s.replace('@@ -33,6 +34,20 @@','@@ -30,5 +31,19 @@',1)
+          L=s.split('\n'); i=[j for j,l in enumerate(L) if l.startswith('@@')][-1]
+          adds=[l for l in L[i:] if l.startswith('+')]
+          t=open(ck+'/fs/stat.c').read().split('\n')
+          k=[j for j,l in enumerate(t) if l.startswith('int vfs_fstat(')][0]
+          pre=[' '+t[n] for n in (k+2,k+3,k+4)]; post=[' '+t[n] for n in (k+5,k+6,k+7)]
+          L=L[:i]+['@@ -%d,6 +%d,%d @@ int vfs_fstat(int fd, struct kstat *stat)'%(k+3,k+3,6+len(adds))]+pre+adds+post
+          open(p,'w').write('\n'.join(L)+'\n')
+          print('ghost_statx: re-anchored for GKI common 6.1')
+          PY
           S="$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh"
           bash "$S" hookless
           bash "$S" record-version
