@@ -270,6 +270,26 @@ jobs:
           python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
             "${{ github.workspace }}/.github/fragments/single-manager-for-finasu-dynamic-manager-off.fragment" \
             --dest wild_defconfig.fragment --label single-manager-for-finasu-dynamic-manager-off
+      - name: NoMount Suite (Prism in-tree)
+        if: contains(inputs.feature_set, 'NoMount') || inputs.feature_set == 'All'
+        shell: bash
+        env:
+          COMMON_KERNEL_FOLDER: ${{ github.workspace }}/kernel/common
+          KSU_FOLDER: ${{ github.workspace }}/kernel/KernelSU-Next
+          BOUTEILLE_KERNEL_PATCHES_FOLDER: ${{ github.workspace }}/bouton_kernel_patches
+          KERNEL_VER: ${{ inputs.kernel_version }}
+          NOMOUNT_REF: main
+        run: |
+          set -euo pipefail
+          git clone --depth=1 https://github.com/Bouteillepleine/kernel_patches.git "$BOUTEILLE_KERNEL_PATCHES_FOLDER"
+          S="$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh"
+          bash "$S" hookless
+          bash "$S" record-version
+          bash "$S" hook
+          bash "$S" ghost
+          bash "$S" pathhide
+          bash "$S" verify
+
       - name: SUSFS
         # One step, one action: resolve the SUSFS commit, apply it for the
         # selected root, then run the post-patch fixes (ksu_close_fd restore,
@@ -286,6 +306,21 @@ jobs:
           os_patch_level: ${{ inputs.os_patch_level }}
           sublevel: ${{ steps.extract.outputs.sublevel }}
           root_flavor: ${{ inputs.root_flavor }}
+
+      - name: NoMount post-SUSFS
+        if: contains(inputs.feature_set, 'NoMount') || inputs.feature_set == 'All'
+        shell: bash
+        env:
+          COMMON_KERNEL_FOLDER: ${{ github.workspace }}/kernel/common
+          KSU_FOLDER: ${{ github.workspace }}/kernel/KernelSU-Next
+          BOUTEILLE_KERNEL_PATCHES_FOLDER: ${{ github.workspace }}/bouton_kernel_patches
+          KERNEL_VER: ${{ inputs.kernel_version }}
+        run: |
+          set -euo pipefail
+          S="$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh"
+          bash "$S" seqno
+          bash "$S" postsusfs
+          bash "$S" verify
 
       - name: Baseband Guard
         if: (contains(inputs.feature_set, 'BBG') || inputs.feature_set == 'All')
@@ -414,13 +449,6 @@ jobs:
           FRAG="$(find "${{ github.workspace }}" -name wild_defconfig.fragment -print -quit)"
           if [ -z "$FRAG" ]; then echo "wild_defconfig.fragment not found" >&2; exit 1; fi
           python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" "${{ github.workspace }}/.github/fragments/zram-writeback.fragment" --dest "$FRAG" --label zram-writeback
-
-      - name: Integrate NoMount
-        if: contains(inputs.feature_set, 'NoMount') || inputs.feature_set == 'All'
-        uses: ./.github/actions/nomount
-        with:
-          commit: ${{ inputs.nomount_commit }}
-          kernel_version: ${{ inputs.kernel_version }}
 
       - name: Apply Kernel Branding
         uses: ./.github/actions/apply-kernel-branding

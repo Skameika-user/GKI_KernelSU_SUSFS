@@ -652,7 +652,7 @@ jobs:
     # env instead of the raw input.
     if: "(github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && !inputs.test_release_notes"
     env:
-      NOMOUNT_WANTED: ${{ inputs.use_nomount || (github.event_name == 'schedule' && true) || false }}
+      NOMOUNT_WANTED: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -1805,7 +1805,7 @@ jobs:
           done
 
       - name: Verify NoMount metamodule zip
-        if: inputs.use_nomount
+        if: false
         run: |
           set -euo pipefail
           # The metamodule silently missed r20 (artifact built fine, no zip
