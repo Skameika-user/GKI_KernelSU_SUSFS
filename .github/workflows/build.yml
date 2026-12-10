@@ -283,6 +283,205 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth=1 https://github.com/Bouteillepleine/kernel_patches.git "$BOUTEILLE_KERNEL_PATCHES_FOLDER"
+          # ghost_statx: upstream kernel_patches reworked the 6.1/6.6 variant
+          # (2026-12-08, e040207 "ci: ADIOS KMI-verify covers android17-6.18"):
+          # it now targets vfs_statx() itself via filename_lookup() -- exactly
+          # the shape GKI android14-6.1/android15-6.6 fs/stat.c ships. The old
+          # in-tree re-anchor was written for the pre-rework patch (include-
+          # context + vfs_fstat() hunk) and its asserts no longer match, which
+          # is what killed this step. Verified against the pristine
+          # android14-6.1 and android15-6.6 trees: the patch applies at fuzz 0
+          # as-is, so no re-anchoring is needed.
+          # The -lts branch (Patch date "lts") is one commit further: its
+          # vfs_statx() gained `if (error) goto out_path;` after vfs_getattr(),
+          # so hunk 2 misses by two context lines. The adapter below probes the
+          # tree first: pristine patch fits -> no-op; lts shape -> rewrites only
+          # hunk 2's trailing context (the guard itself stays byte-identical);
+          # unknown shape -> hard failure, never a silent fuzz.
+          python3 "${{ github.workspace }}/.github/scripts/nomount_statx_lts_adapter.py" \
+            "$BOUTEILLE_KERNEL_PATCHES_FOLDER" "$COMMON_KERNEL_FOLDER"
+          S="$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh"
+          bash "$S" hookless
+          bash "$S" record-version
+          bash "$S" hook
+          bash "$S" ghost
+          bash "$S" pathhide
+          bash "$S" verify
+
+      - name: SUSFS
+        # One step, one action: resolve the SUSFS commit, apply it for the
+        # selected root, then run the post-patch fixes (ksu_close_fd restore,
+        # selinux_hide 6.6+ shim). All of that lives in
+        # .github/actions/susfs/action.yml - the workflow no longer carries
+        # SUSFS shell code.
+        uses: ./.github/actions/susfs
+        with:
+          enabled: ${{ contains(inputs.feature_set, 'SUSFS') || inputs.feature_set == 'All' }}
+          susfs_commit: ${{ inputs.susfs_commit }}
+          version: ${{ inputs.version }}
+          android_version: ${{ inputs.android_version }}
+          kernel_version: ${{ inputs.kernel_version }}
+          os_patch_level: ${{ inputs.os_patch_level }}
+          sublevel: ${{ steps.extract.outputs.sublevel }}
+          root_flavor: ${{ inputs.root_flavor }}
+
+      - name: NoMount post-SUSFS
+        if: contains(inputs.feature_set, 'NoMount') || inputs.feature_set == 'All'
+        shell: bash
+        env:
+          COMMON_KERNEL_FOLDER: ${{ github.workspace }}/kernel/common
+          KSU_FOLDER: ${{ github.workspace }}/kernel/KernelSU-Next
+          BOUTEILLE_KERNEL_PATCHES_FOLDER: ${{ github.workspace }}/bouton_kernel_patches
+          KERNEL_VER: ${{ inputs.kernel_version }}
+          SUSFS_ON: ${{ contains(inputs.feature_set, 'SUSFS') || inputs.feature_set == 'All' }}
+        run: |
+          set -euo pipefail
+          S="$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh"
+          bash "$S" seqno
+          bash "$S" postsusfs
+          bash "$S" verify
+
+      - name: Baseband Guard
+        if: (contains(inputs.feature_set, 'BBG') || inputs.feature_set == 'All')
+        uses: ./.github/actions/bbg
+
+      - name: Setup Networking
+        if: contains(inputs.feature_set, 'NET') || inputs.feature_set == 'All'
+        uses: ./.github/actions/networking
+        with:
+          os_patch_level: ${{ inputs.os_patch_level }}
+          version: ${{ inputs.version }}
+          kernel_version: ${{ inputs.kernel_version }}
+          android_version: ${{ inputs.android_version }}
+          sublevel: ${{ steps.extract.outputs.sublevel }}
+
+      - name: DroidSpaces-OSS Patches
+        if: contains(inputs.feature_set, 'DS') || inputs.feature_set == 'All'
+        uses: ./.github/actions/droidspaces
+        with:
+          version: ${{ inputs.version }}
+          android_version: ${{ inputs.android_version }}
+          kernel_version: ${{ inputs.kernel_version }}
+          sublevel: ${{ steps.extract.outputs.sublevel }}
+          os_patch_level: ${{ inputs.os_patch_level }}
+          droidspaces_commit: ${{ inputs.droidspaces_commit }}
+
+      - name: USB Arsenal Patches
+        # USB gadget functions (mass storage, HID, NCM) plus the kernel-patches
+        # folder that makes a second gadget instance and CD-ROM/DVD emulation work.
+        # 6.1 has no patch set of its own upstream, so it takes the 5.15 one.
+        if: contains(inputs.feature_set, 'USBA') || inputs.feature_set == 'All'
+        id: usba
+        uses: ./.github/actions/usb-arsenal
+        with:
+          version: ${{ inputs.version }}
+          kernel_version: ${{ inputs.kernel_version }}
+
+      - name: Record the USB Arsenal source commit
+        # Feeds the notes and the build metadata; without it a kernel with USB
+        # Arsenal is indistinguishable from one without.
+        if: contains(inputs.feature_set, 'USBA') || inputs.feature_set == 'All'
+        shell: bash
+        run: echo "USBA_COMMIT=${{ steps.usba.outputs.commit }}" >> "$GITHUB_ENV"
+
+      # ON BY DEFAULT, and it is NOT free - measured, not assumed. Enabling it
+      # changes struct cfs_rq (cfs_bandwidth, throttled lists, throttled_count),
+      # and struct rq embeds struct cfs_rq. struct rq * appears in the prototypes
+      # of exported symbols - the android vendor-hook tracepoints
+      # (__traceiter_android_rvh_*), __task_rq_lock, __migrate_task,
+      # __balance_callbacks - so genksyms expands it and their CRCs move. That
+      # is what the "breaks the ABI" note was about; include/ has no
+      # CONFIG_CFS_BANDWIDTH reference at all, which is why grepping headers
+      # misses it.
+      - name: Apply NTSync Patches
+        if: contains(inputs.feature_set, 'NTSync')
+        uses: ./.github/actions/ntsync
+        with:
+          version: ${{ inputs.version }}
+          kernel_version: ${{ inputs.kernel_version }}
+          sublevel: ${{ steps.extract.outputs.sublevel }}
+
+      - name: Apply Ptrace Patch
+        if: contains(inputs.feature_set, 'Ptrace')
+        uses: ./.github/actions/ptrace
+        with:
+          kernel_version: ${{ inputs.kernel_version }}
+
+      - name: Apply Unicode Fix Patch
+        if: contains(inputs.feature_set, 'Unicode')
+        uses: ./.github/actions/unicode-fix
+        with:
+          kernel_version: ${{ inputs.kernel_version }}
+
+      - name: Apply Performance Patches
+        uses: ./.github/actions/performance
+        if: contains(inputs.feature_set, 'Perf')
+        with:
+          kernel_version: ${{ inputs.kernel_version }}
+
+      - name: Setup Misc Configs
+        # Gateable now: this is a baseline, not a requirement. Features that do need
+        # overlayfs or tmpfs xattr carry those configs in their own fragments.
+        if: contains(inputs.feature_set, 'Misc') || inputs.feature_set == 'All'
+        uses: ./.github/actions/misc
+        with:
+          version: ${{ inputs.version }}
+          kernel_version: ${{ inputs.kernel_version }}
+          android_version: ${{ inputs.android_version }}
+          sublevel: ${{ steps.extract.outputs.sublevel }}
+          variant: ${{ inputs.variant }}
+
+      # DISABLED: the BPF stack (BTF + eBPF + FUSE-BPF) is off until there is a
+      # concrete need for it. Most of it is already in stock GKI (BPF_SYSCALL,
+      # DEBUG_INFO_BTF, FUSE_FS are =y on 5.15+), so the action was mainly adding
+      # BPF_EVENTS/kprobe/uprobe events and FUSE_BPF - tracing plumbing and an
+      # experimental FUSE-over-eBPF path that nothing here uses - at the cost of build
+      # time and extra config surface. If you require it, open an issue.
+      # - name: Enable BPF Stack (BTF + eBPF + FUSE-BPF)
+      #   if: contains(inputs.feature_set, 'BPF')
+      #   uses: ./.github/actions/btf
+      #   with:
+      #     version: ${{ inputs.version }}
+      #     kernel_version: ${{ inputs.kernel_version }}
+      #     sublevel: ${{ steps.extract.outputs.sublevel }}
+
+      - name: Apply Device-Specific Patches
+        uses: ./.github/actions/apply-device-patches
+        with:
+          version: ${{ inputs.version }}
+          kernel_version: ${{ inputs.kernel_version }}
+
+      - name: Al/common
+        run: |
+          python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
+            "${{ github.workspace }}/.github/fragments/enable-kernelsu-toolkit-support-for-bakasu.fragment" \
+            --dest wild_defconfig.fragment --label enable-kernelsu-toolkit-support-for-bakasu
+      - name: Single manager for SukiSU-Ultra (trim cert table)
+        if: inputs.root_flavor == 'sukisu-ultra'
+        uses: ./.github/actions/single-manager-for-sukisu-ultra-trim-cert-table
+        with:
+          root_flavor: ${{ inputs.root_flavor }}
+      - name: Single manager for FinaSU (dynamic manager off)
+        if: inputs.root_flavor == 'finasu'
+        shell: bash
+        working-directory: ${{ github.workspace }}/kernel/common
+        run: |
+          python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
+            "${{ github.workspace }}/.github/fragments/single-manager-for-finasu-dynamic-manager-off.fragment" \
+            --dest wild_defconfig.fragment --label single-manager-for-finasu-dynamic-manager-off
+      - name: NoMount Suite (Prism in-tree)
+        if: contains(inputs.feature_set, 'NoMount') || inputs.feature_set == 'All'
+        shell: bash
+        env:
+          COMMON_KERNEL_FOLDER: ${{ github.workspace }}/kernel/common
+          KSU_FOLDER: ${{ github.workspace }}/kernel/KernelSU-Next
+          BOUTEILLE_KERNEL_PATCHES_FOLDER: ${{ github.workspace }}/bouton_kernel_patches
+          KERNEL_VER: ${{ inputs.kernel_version }}
+          SUSFS_ON: ${{ contains(inputs.feature_set, 'SUSFS') || inputs.feature_set == 'All' }}
+          NOMOUNT_REF: main
+        run: |
+          set -euo pipefail
+          git clone --depth=1 https://github.com/Bouteillepleine/kernel_patches.git "$BOUTEILLE_KERNEL_PATCHES_FOLDER"
           python3 - <<'PY'
           import os,sys
           kp=os.environ['BOUTEILLE_KERNEL_PATCHES_FOLDER']; ck=os.environ['COMMON_KERNEL_FOLDER']
