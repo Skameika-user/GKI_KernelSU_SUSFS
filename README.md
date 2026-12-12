@@ -31,30 +31,15 @@
 
 ---
 
-## 🚀 Features / Особенности
-
-- **Root:** KernelSU-Next
-- **Hiding:** SUSFS (Ptrace Leak Fix, Unicode Fix)
-- **Modules:** NoMount / Mountify (mount metamodules)
-- **Security:** Baseband Guard (partition protection)
-- **Network:** WireGuard, BBR, IPSet, CIFS
-- **System:** TMPFS (xattr / POSIX ACLs), BPF (BTF / eBPF / FUSE-BPF)
-- **Performance:** NTSync, DroidSpaces
-- **Custom Mods:**
-    - Prism (VFS driver) `[prism-nms branch]` **(mod)**
-    - NMS (NoMount-Suite) `[prism-nms branch]` **(mod)**
-    - ZRAMWB (ZRAM WriteBack) **(mod)**
-    - BBRv3 (Network optimization) **(mod)**
+## 🛠 AI Custom Mods / ИИ Модификации
+- Prism (VFS driver) `[prism-nms branch]`
+- NMS (NoMount-Suite) `[prism-nms branch]`
+- ZRAMWB (ZRAM WriteBack)
+- BBRv3 (Network optimization)
 
 > [!TIP]
 > **Wiki:** [Original Documentation](https://github.com/WildKernels/GKI_KernelSU_SUSFS/wiki)
 > *(RU: Только для основной ветки оригинала, может быть неактуальна для этого форка / EN: For original main branch only, may be outdated for this fork)*
-
----
-
-## ❤️ Special Thanks / Благодарности
-
-**Core projects:** KernelSU-Next (rifsxd), SUSFS (simonpunk), NoMount (maxsteeel), DroidSpaces (ravindu644), BBG (vc-teahouse), AnyKernel3 (osm0sis), Sultan Kernels (kerneltoast).
 
 ---
 
