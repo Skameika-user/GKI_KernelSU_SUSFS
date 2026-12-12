@@ -1,6 +1,7 @@
 <div align="center">
 
-# Wild Kernels for Android devices running GKI 2.0 (5.10+)
+# Wild Kernels (Personal AI-Modded Fork) — 6.1 LTS
+**Mi 14 Ultra Edition**
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 [![Third-Party Notices](https://img.shields.io/badge/notices-THIRD__PARTY_NOTICES-lightgrey.svg)](THIRD_PARTY_NOTICES.md)
@@ -8,87 +9,61 @@
 </div>
 
 > [!CAUTION]
-> Wild Kernels is not responsible for bricked devices or damage. By flashing, you assume all risk. Back up your data and understand the risks before flashing.
+> **DISCLAIMER / ОТКАЗ ОТ ОТВЕТСТВЕННОСТИ**
+> **RU:** Личный архив экспериментов. Модифицировано с помощью ИИ (Qwen, GLM) исключительно для моего устройства. Я не разработчик проекта, не даю поддержки и не исправляю ошибки. Прошивка — на ваш страх и риск.
+> **EN:** Personal experiment archive. AI-modded (Qwen, GLM) exclusively for my device. I am not the project developer, I provide no support or bug fixes. Flash at your own risk.
 
 ---
 
-## About
+## 📌 About / О проекте
 
-Generic kernels built on [Google's GKI sources](https://android.googlesource.com/kernel/common/) with KernelSU and SUSFS for root hiding and detection evasion — broad compatibility, not guaranteed for every device.
+**RU:** Персональный форк [WildKernels/GKI_KernelSU_SUSFS](https://github.com/WildKernels/GKI_KernelSU_SUSFS).
+- **Цель:** Android GKI 2.0 (**Kernel 6.1 LTS only**).
+- **Устройство:** Оптимизировано для **Mi 14 Ultra**.
+- **Эксперимент:** Ветка `prism-nms` — это исследование возможностей ИИ, ведется чисто для себя. На данный момент работает стабильно.
+- **Workflow:** В воркфлоу доступны и другие ядра/рут-флаворы, но их работоспособность не проверялась. Мой фокус — исключительно связка с **KernelSU-Next**.
+
+**EN:** Personalized fork of [WildKernels/GKI_KernelSU_SUSFS](https://github.com/WildKernels/GKI_KernelSU_SUSFS).
+- **Target:** Android GKI 2.0 (**Kernel 6.1 LTS only**).
+- **Device:** Optimized for **Mi 14 Ultra**.
+- **Experiment:** The `prism-nms` branch is an AI-assisted experiment developed for personal use. Currently stable on my device.
+- **Workflow:** Other kernels and root flavors are available in the workflow, but their functionality is not guaranteed. My focus is exclusively on the combination with **KernelSU-Next**.
 
 ---
 
-## Features
+## 🚀 Features / Особенности
 
-- **KernelSU / KernelSU-Next / BakaSU / FinaSU / Suki-SU Ultra / KowSU** — root implementations
-- **susfs4ksu** — root hiding (incl. Ptrace Leak Fix, Unicode Fix)
-- **NoMount / Mountify** — mount metamodules
-- **Baseband Guard** — partition protection
-- **Networking** — WireGuard, BBR, IPSet, CIFS
-- **TMPFS** — xattr / POSIX ACLs
-- **BPF** — BTF / eBPF / FUSE-BPF
-- **Performance** — incl. NTSync
-- **DroidSpaces** — container runtime
+- **Root:** KernelSU-Next
+- **Hiding:** SUSFS (Ptrace Leak Fix, Unicode Fix)
+- **Modules:** NoMount / Mountify (mount metamodules)
+- **Security:** Baseband Guard (partition protection)
+- **Network:** WireGuard, BBR, IPSet, CIFS
+- **System:** TMPFS (xattr / POSIX ACLs), BPF (BTF / eBPF / FUSE-BPF)
+- **Performance:** NTSync, DroidSpaces
+- **Custom Mods:**
+    - Prism (VFS driver) `[prism-nms branch]` **(mod)**
+    - NMS (NoMount-Suite) `[prism-nms branch]` **(mod)**
+    - ZRAMWB (ZRAM WriteBack) **(mod)**
+    - BBRv3 (Network optimization) **(mod)**
 
 > [!TIP]
-> Full documentation: [Wiki](https://github.com/WildKernels/GKI_KernelSU_SUSFS/wiki)
+> **Wiki:** [Original Documentation](https://github.com/WildKernels/GKI_KernelSU_SUSFS/wiki)
+> *(RU: Только для основной ветки оригинала, может быть неактуальна для этого форка / EN: For original main branch only, may be outdated for this fork)*
 
 ---
 
-## Build Your Own Kernel
+## ❤️ Special Thanks / Благодарности
 
-Fork the repository and follow **[Build Your Own Kernel](docs/build-from-fork.md)** to select one kernel family, patch level, root implementation, and feature set in GitHub Actions.
-
----
-
-## Installation
-
-See **[Installation Guide](https://github.com/WildKernels/GKI_KernelSU_SUSFS/wiki/Installation)**.
+**Core projects:** KernelSU-Next (rifsxd), SUSFS (simonpunk), NoMount (maxsteeel), DroidSpaces (ravindu644), BBG (vc-teahouse), AnyKernel3 (osm0sis), Sultan Kernels (kerneltoast).
 
 ---
 
-## Our Projects
+## 🛠 Support & Donations / Поддержка и Донаты
 
-| Device | Repository | Description |
-| -------- | ------------ | ------------- |
-| **Multi** | [GKI_KernelSU_SUSFS](https://github.com/WildKernels/GKI_KernelSU_SUSFS) | Google GKI sources — built to be generic and work across many devices |
-| **Pixel** | [Sultan_KernelSU_SUSFS](https://github.com/WildKernels/Sultan_KernelSU_SUSFS) | Custom kernels for specific Pixel devices — built from Sultan sources |
-| **Samsung** | [Samsung_KernelSU_SUSFS](https://github.com/WildKernels/Samsung_KernelSU_SUSFS) | Built from Samsung sources and manifest |
-| **OnePlus** | [OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS) | Built from OnePlus sources and manifest |
+**RU:** Я не оказываю поддержку. По всем вопросам, стабильным сборкам и разработке обращайтесь к **оригинальному автору**.
+**EN:** I provide no support. For technical help, stable builds, and main development, please contact the **original author**.
 
----
-
-## Special Thanks
-
-**These amazing people and projects make this possible:**
-
-- **KernelSU** — [tiann](https://github.com/tiann/KernelSU)
-- **KernelSU-Next** — [rifsxd](https://github.com/KernelSU-Next/KernelSU-Next)
-- **KernelSU-Next SUSFS Fork** — [pershoot](https://github.com/pershoot/KernelSU-Next)
-- **BakaSU** (formerly ReSukiSU) — [BakaSU](https://github.com/Baka-SU/BakaSU)
-- **FinaSU** — [LyraVoid](https://github.com/LyraVoid/FinaSU)
-- **Suki-SU Ultra** — [SukiSU Ultra](https://github.com/sukisu-ultra/sukisu-ultra)
-- **KowSU** (KOWX712's KernelSU fork) — [KowSU](https://github.com/KOWX712/KernelSU)
-- **Magic-KSU** — [5ec1cff](https://github.com/5ec1cff/KernelSU)
-- **SUSFS** — [simonpunk](https://gitlab.com/simonpunk/susfs4ksu)
-- **SUSFS Module** — [sidex15](https://github.com/sidex15)
-- **NoMount** — [maxsteeel](https://github.com/maxsteeel/nomount)
-- **DroidSpaces-OSS** — [ravindu644](https://github.com/ravindu644/Droidspaces-OSS)
-- **Baseband-guard (BBG)** — [vc-teahouse](https://github.com/vc-teahouse/Baseband-guard)
-- **Kernel Patches** — [WildKernels/kernel_patches](https://github.com/WildKernels/kernel_patches)
-- **AnyKernel3** — [osm0sis](https://github.com/osm0sis/AnyKernel3)
-- **Sultan Kernels (Pixel)** — [kerneltoast](https://github.com/kerneltoast)
-- **Device Boot Fix** — [Boot fix commit](https://github.com/Anything-at-25-00/android_kernel_common_android12-5.10/commit/2476d262b597fe8af82cfb7aaf96676f51c6b4ed)
-
-**Contributors to this repository:**
-
-[![Contributors](https://contrib.rocks/image?repo=WildKernels/GKI_KernelSU_SUSFS)](https://github.com/WildKernels/GKI_KernelSU_SUSFS/graphs/contributors)
-
-Have an idea or improvement in mind? Contributions are always welcome — feel free to open a pull request or share your thoughts!
-
----
-
-## Community
+**Main Repo:** [WildKernels/GKI_KernelSU_SUSFS](https://github.com/WildKernels/GKI_KernelSU_SUSFS)
 
 <div align="center">
 
@@ -97,18 +72,9 @@ Have an idea or improvement in mind? Contributions are always welcome — feel f
 
 </div>
 
-Need help? Open an issue in this repository or reach out on Telegram. Please ask in the [WildKernelsTG group](https://t.me/WildKernelsTG) first for general issues. DMs to [@TheWildJames](https://t.me/TheWildJames) are always open — use for priority / very important, or if you just want to talk and learn.
-
----
-
-## Donations
-
-> [!IMPORTANT]
-> **Kind note:** A donation is truly just a gift — not a payment for support, features, or priority. It doesn't unlock anything extra on our side and doesn't change how we help you; everyone gets the same community support whether you donate or not. Think of it as a kind “thank you” to help keep development going — not a transaction. If you do choose to give, we're genuinely grateful, but please never feel obligated.
-
-- PayPal: [bauhd@outlook.com](mailto:bauhd@outlook.com)
-- Card: <https://buy.stripe.com/5kQ28sdi08Nr0Xc2fU5os00>
+**Support Original Author / Поддержать автора:**
+- PayPal: `bauhd@outlook.com` | Card: [Stripe](https://buy.stripe.com/5kQ28sdi08Nr0Xc2fU5os00)
 - LTC: `MVaN1ToSuks2cdK9mB3M8EHCfzQSyEMf6h`
 - BTC: `3BBXAMS4ZuCZwfbTXxWGczxHF4isymeyxG`
 - ETH: `0x2b9C846c84d58717e784458406235C09a834274e`
-- Patreon: <https://patreon.com/WildKernels>
+- Patreon: [WildKernels](https://patreon.com/WildKernels)
